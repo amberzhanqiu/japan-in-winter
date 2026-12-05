@@ -265,4 +265,52 @@ html[lang=en] h1{font-size:clamp(38px,8vw,56px)}
   while(view.firstChild)old.appendChild(view.firstChild);
   view.appendChild(other);other.appendChild(old);
   zh=!zh;
-  document.documentElement.lang=zh?'zh-CN':'en'[Truncated]
+  document.documentElement.lang=zh?'zh-CN':'en';
+  document.title=zh?'冬游日本 · 家庭小街小店行程':'Japan in winter · Family trip';
+  days().forEach((d,i)=>d.open=expanded[i]);
+  fields().forEach(x=>{
+    const last=other.querySelector('#'+x.id);
+    if(x.type==='checkbox')x.checked=last.checked;else x.value=last.value;
+  });
+  if(!initial){
+   put('lang',zh?'cn':'en');
+   const url=new URL(location.href);url.searchParams.set('lang',zh?'cn':'en');
+   try{history.replaceState(null,'',url)}catch{}
+   el('language').focus({preventScroll:true});
+  }
+  update();
+  if(!initial&&anchor){
+   let b=el(anchor);if(b.matches('input'))b=b.parentElement;
+   window.scrollBy(0,b.getBoundingClientRect().top+ratio*b.offsetHeight-y);
+  }else if(!initial)window.scrollTo(0,oldY);
+ }
+ function go(id){
+  const d=el(id);if(!d)return;
+  if(d.matches('.day'))d.open=true;
+  d.scrollIntoView();
+ }
+ function save(c){
+  if(c.validity.valid)put(c.id,c.type==='checkbox'?c.checked:c.value);
+ }
+ view.addEventListener('input',e=>{if(e.target.matches('input')){save(e.target);update()}});
+ view.addEventListener('change',e=>{
+  if(e.target.id==='jump'&&e.target.value){location.hash=e.target.value;go(e.target.value);e.target.value=''}
+ });
+ view.addEventListener('click',e=>{
+  const id=e.target.closest('button')?.id;
+  if(id==='language')swap();
+  if(id==='expand'||id==='collapse')days().forEach(d=>d.open=id==='expand');
+  if(id==='reset'&&confirm(zh?'恢复初始预算？预约清单和想逛标记会保留。':'Restore budget estimates and keep your checklist and saved shops?')){
+   all('.item input').forEach(c=>{c.value=c.defaultValue;save(c)});update();
+  }
+  const a=e.target.closest('a[href^="#"]');if(a)go(a.hash.slice(1));
+ });
+ window.onhashchange=()=>go(location.hash.slice(1));
+ window.onbeforeprint=()=>{beforePrint??=days().map(d=>d.open);days().forEach(d=>d.open=true)};
+ window.onafterprint=()=>{if(beforePrint)days().forEach((d,i)=>d.open=beforePrint[i]);beforePrint=null};
+ const preferred=new URLSearchParams(location.search).get('lang')||get('lang')||navigator.language;
+ if(/^(cn|zh)(-|$)/i.test(preferred))swap(true);
+ fields().forEach(c=>{const v=get(c.id);if(v!==null){if(c.type==='checkbox')c.checked=v==='true';else c.value=v}});
+ update();if(location.hash)go(location.hash.slice(1));
+})();
+</script></body></html>
